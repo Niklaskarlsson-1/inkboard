@@ -1,0 +1,15 @@
+# Render Blueprint for a static site. Static sites on Render's free plan never sleep.
+services:
+  - type: web
+    name: inkboard
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    headers:
+      # Let browsers pick up a new service worker (and with it a new version of the app) right away.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff

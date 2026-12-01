@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+.claude/
+*.log
+test-results/
+playwright-report/
+coverage/
