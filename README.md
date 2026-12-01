@@ -5,6 +5,9 @@
 **A fast whiteboard for diagrams and sketches, right in the browser.**
 Draw shapes and arrows that stay connected, write, pan and zoom an endless board, export, and share a board with a single link. Works offline.
 
+[![Try it live](https://img.shields.io/badge/%E2%96%B6%20Try%20it%20live-inkboard--t2rg.onrender.com-7c9cff?style=for-the-badge)](https://inkboard-t2rg.onrender.com)
+
+[![CI](https://github.com/Niklaskarlsson-1/inkboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Niklaskarlsson-1/inkboard/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
