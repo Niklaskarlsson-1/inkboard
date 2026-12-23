@@ -18,6 +18,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  // The first visit shows an example. Start from an empty board, like someone who wants to draw.
+  await page.getByRole('button', { name: 'Clear and start drawing' }).click();
 });
 
 test('draws a small diagram with shapes, an attached arrow and a label', async ({ page }) => {
@@ -75,6 +77,46 @@ test('shares a board by link and opens it in a fresh browser', async ({ page, br
   await expect(fresh.getByRole('status').filter({ hasText: 'Opened a shared board' })).toBeVisible();
   expect((await boardElements(fresh))[0]).toMatchObject({ type: 'text', text: 'Shared note' });
   await other.close();
+});
+
+test('shows an example on the first visit that can be moved around', async ({ browser }) => {
+  const visitor = await browser.newContext();
+  const page = await visitor.newPage();
+  await page.goto('/');
+  await expect(page.getByText('This is an example.')).toBeVisible();
+  const arrow = page.locator('svg.board path').first();
+  await expect(arrow).toBeVisible();
+  const label = (await page.getByText('Autosaved here').boundingBox())!;
+  await drag(page, [label.x + label.width / 2, label.y + 25], [label.x + label.width / 2, label.y + 95]);
+  const moved = (await page.getByText('Autosaved here').boundingBox())!;
+  expect(moved.y - label.y).toBeCloseTo(70, -1);
+  expect(await boardElements(page)).toHaveLength(9);
+  await visitor.close();
+});
+
+test('pans and zooms with two fingers', async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  const page = await phone.newPage();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: 'Clear and start drawing' }).click();
+  await page.getByRole('button', { name: 'Pen (P)' }).click();
+  const zoom = page.getByRole('button', { name: /^Zoom \d+%/ });
+  const before = parseInt(await zoom.innerText());
+
+  const cdp = await phone.newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: [number, number][]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  // Below the style panel, which opens when the pen is picked.
+  await touch('touchStart', [[150, 420]]);
+  await touch('touchStart', [[150, 420], [250, 420]]);
+  await touch('touchMove', [[125, 470], [275, 470]]);
+  await touch('touchMove', [[100, 520], [300, 520]]);
+  await touch('touchEnd', []);
+
+  await expect.poll(async () => Math.abs(parseInt(await zoom.innerText()) - before * 2)).toBeLessThanOrEqual(1); // rounding
+  expect(await boardElements(page)).toHaveLength(0); // the pen left no mark
+  await phone.close();
 });
 
 test('exports a PNG image', async ({ page }) => {

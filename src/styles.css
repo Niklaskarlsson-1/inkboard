@@ -411,6 +411,37 @@ input[type='range'] {
   width: 44%;
 }
 
+/* First-visit hints */
+.hints {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.hint {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.hint button {
+  border: none;
+  background: none;
+  padding: 0.35rem 0.25rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* Toast */
 .toast {
   position: absolute;
@@ -445,7 +476,7 @@ input[type='range'] {
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .brand {
     display: none;
   }
@@ -454,6 +485,11 @@ input[type='range'] {
     bottom: 64px;
     max-width: calc(100% - 24px);
     overflow-x: auto;
+  }
+  /* Above the toolbar. */
+  .hints {
+    bottom: 122px;
+    width: calc(100% - 24px);
   }
   .tool-key {
     display: none;

@@ -168,6 +168,81 @@ describe('selecting and editing', () => {
   });
 });
 
+describe('two fingers on a touch screen', () => {
+  const touch = (canvas: HTMLElement) => (type: 'pointerDown' | 'pointerMove' | 'pointerUp', id: number, x: number, y: number) =>
+    fireEvent[type](canvas, { clientX: x, clientY: y, button: 0, pointerId: id, pointerType: 'touch', isPrimary: id === 1 });
+
+  it('zooms and pans the view together', () => {
+    const { store, canvas } = setup();
+    const t = touch(canvas);
+    t('pointerDown', 1, 100, 100);
+    t('pointerDown', 2, 200, 100);
+    t('pointerMove', 1, 100, 200);
+    t('pointerMove', 2, 300, 200);
+    // Twice the spread, and the point between the fingers (150, 100) follows them to (200, 200).
+    expect(store.getState().viewport).toEqual({ zoom: 2, x: -100, y: 0 });
+  });
+
+  it('throws away what the first finger had started to draw', () => {
+    const { store, canvas, key, els } = setup();
+    const t = touch(canvas);
+    key('p');
+    t('pointerDown', 1, 100, 100);
+    t('pointerMove', 1, 120, 120);
+    t('pointerDown', 2, 200, 100);
+    t('pointerUp', 2, 200, 100);
+    t('pointerMove', 1, 300, 300);
+    t('pointerUp', 1, 300, 300);
+    expect(els()).toHaveLength(0);
+    expect(store.canUndo).toBe(false);
+    expect(store.getState().tool).toBe('pen');
+
+    // One finger draws again afterwards.
+    t('pointerDown', 1, 10, 10);
+    t('pointerMove', 1, 50, 50);
+    t('pointerUp', 1, 50, 50);
+    expect(els()).toHaveLength(1);
+  });
+
+  it('does not leave a text box behind', () => {
+    const { store, canvas, key, els } = setup();
+    const t = touch(canvas);
+    key('t');
+    t('pointerDown', 1, 100, 100);
+    t('pointerDown', 2, 200, 100);
+    expect(els()).toHaveLength(0);
+    expect(store.getState().editingId).toBeNull();
+  });
+});
+
+describe('the first visit', () => {
+  const settle = () => act(() => new Promise((r) => setTimeout(r, 400)));
+
+  it('shows an example that is not saved until it changes, and clears it on request', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear and start drawing' }));
+    expect(screen.getByRole('img', { name: 'Board with 0 elements' })).toBeInTheDocument();
+    expect(screen.queryByText(/This is an example/)).not.toBeInTheDocument();
+    await settle();
+    expect(JSON.parse(localStorage.getItem('inkboard:board')!).elements).toEqual([]);
+  });
+
+  it('leaves storage alone while the example is untouched', async () => {
+    render(<App />);
+    await screen.findByText(/This is an example/);
+    await settle();
+    expect(localStorage.getItem('inkboard:board')).toBeNull();
+  });
+
+  it('keeps an emptied board empty on the next visit', async () => {
+    localStorage.setItem('inkboard:board', JSON.stringify({ type: 'inkboard', version: 1, elements: [] }));
+    render(<App />);
+    await settle();
+    expect(screen.getByRole('img', { name: 'Board with 0 elements' })).toBeInTheDocument();
+    expect(screen.queryByText(/This is an example/)).not.toBeInTheDocument();
+  });
+});
+
 describe('the rest of the interface', () => {
   it('shows which tool is active and switches with the keyboard', () => {
     const { key } = setup();

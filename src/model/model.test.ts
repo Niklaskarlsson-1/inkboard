@@ -11,6 +11,7 @@ import {
   simplify,
   textSize,
 } from './geometry.ts';
+import { deflateRawSync } from 'node:zlib';
 import { decodeShare, encodeShare, loadSaved, parseBoard, save, toFile } from './serialize.ts';
 import { BoardStore, DEFAULT_STYLE, HISTORY_LIMIT } from './store.ts';
 import type { BoardElement, LinearElement, ShapeElement } from './types.ts';
@@ -226,6 +227,11 @@ describe('saving and sharing', () => {
     expect(() => parseBoard({ hello: 'world' })).toThrow('This is not an Inkboard file.');
     expect(() => parseBoard({ type: 'inkboard', version: 1, elements: [{ type: 'rectangle' }] })).toThrow('damaged');
     expect(() => parseBoard({ type: 'inkboard', version: 99, elements: [] })).toThrow('newer version');
+  });
+
+  it('stops unpacking a link that expands to an enormous board', async () => {
+    const bomb = deflateRawSync(Buffer.alloc(50_000_000, 32)).toString('base64url');
+    await expect(decodeShare(`#board=${bomb}`)).rejects.toThrow('too big');
   });
 
   it('refuses colours that are not plain colour values', () => {

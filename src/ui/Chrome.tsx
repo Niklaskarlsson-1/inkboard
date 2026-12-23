@@ -119,6 +119,7 @@ export const SHORTCUTS: [string, string][] = [
   ['A L P T', 'Arrow, line, pen, text'],
   ['Space + drag', 'Pan the board'],
   ['Ctrl + scroll / pinch', 'Zoom'],
+  ['Two fingers', 'Pan and zoom on a touch screen'],
   ['Shift while drawing', 'Square, circle, keep proportions'],
   ['Double-click', 'Add text or edit a label'],
   ['Enter', 'Edit the selected shape’s label'],

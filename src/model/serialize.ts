@@ -84,6 +84,8 @@ export function parseBoard(data: unknown): BoardElement[] {
 // never sent to a server, so sharing needs no backend and the drawing stays private.
 
 export const SHARE_PREFIX = '#board=';
+/** Largest board a link may unpack to. A small link can otherwise expand to gigabytes and freeze the tab. */
+export const MAX_SHARE_BYTES = 5_000_000;
 
 function toBase64Url(bytes: Uint8Array) {
   let binary = '';
@@ -103,7 +105,17 @@ async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | 
       controller.close();
     },
   });
-  return new Uint8Array(await new Response(source.pipeThrough(stream)).arrayBuffer());
+  let size = 0;
+  const limited = source.pipeThrough(stream).pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        size += chunk.length;
+        if (size > MAX_SHARE_BYTES) throw new Error('The board is too big for an Inkboard link.');
+        controller.enqueue(chunk);
+      },
+    })
+  );
+  return new Uint8Array(await new Response(limited).arrayBuffer());
 }
 
 /** Rounds coordinates to one decimal; nobody needs more and it shortens links a lot. */

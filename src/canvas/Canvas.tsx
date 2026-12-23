@@ -21,8 +21,8 @@ import {
 } from '../model/geometry.ts';
 import { useBoardState, useStore } from '../model/context.tsx';
 import { GRID } from '../model/store.ts';
-import { isLinear, isShape, type BoardElement, type Box, type LinearElement, type Point } from '../model/types.ts';
-import { toBoard, visibleBox, zoomAt } from '../lib/viewport.ts';
+import { isLinear, isShape, type BoardElement, type Box, type LinearElement, type Point, type Viewport } from '../model/types.ts';
+import { pinch, toBoard, visibleBox, zoomAt } from '../lib/viewport.ts';
 import { ElementView } from './ElementView.tsx';
 import { TextEditor } from './TextEditor.tsx';
 
@@ -50,6 +50,11 @@ export function Canvas({ spaceHeld }: { spaceHeld: boolean }) {
 
   const ref = useRef<HTMLDivElement>(null);
   const interaction = useRef<Interaction | null>(null);
+  // Fingers on the canvas, by pointer id, and the two-finger gesture they are part of.
+  const touches = useRef(new Map<number, Point>());
+  const pinching = useRef<{ ids: [number, number]; from: [Point, Point]; viewport: Viewport } | null>(null);
+  // Text box opened by the finger that is still down. A second finger means it was a pinch, not a tap.
+  const tappedText = useRef<string | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
   const [bindTarget, setBindTarget] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 1200, height: 800 });
@@ -120,7 +125,41 @@ export function Canvas({ spaceHeld }: { spaceHeld: boolean }) {
     if (!store.getState().toolLocked) store.set({ tool: 'select' });
   }
 
+  function screenPoint(e: { clientX: number; clientY: number }): Point {
+    const rect = ref.current!.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  /** The second finger turns whatever the first one had started into a pinch, leaving no trace on the board. */
+  function startPinch() {
+    if (interaction.current || tappedText.current) {
+      if (tappedText.current) store.set({ editingId: null });
+      store.cancel();
+      const ids = new Set(store.getState().elements.map((x) => x.id));
+      store.set({ selectedIds: store.getState().selectedIds.filter((id) => ids.has(id)) });
+    }
+    interaction.current = null;
+    tappedText.current = null;
+    setMarquee(null);
+    setBindTarget(null);
+    const [[a, from], [b, to]] = [...touches.current];
+    pinching.current = { ids: [a, b], from: [from, to], viewport: store.getState().viewport };
+  }
+
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.pointerType === 'touch') {
+      // The first finger of a new touch: forget any that never reported being lifted.
+      if (e.isPrimary) {
+        touches.current.clear();
+        pinching.current = null;
+      }
+      touches.current.set(e.pointerId, screenPoint(e));
+      if (touches.current.size > 1) {
+        ref.current?.setPointerCapture?.(e.pointerId);
+        if (!pinching.current) startPinch();
+        return;
+      }
+    }
     if (e.button !== 0 && e.button !== 1) return;
     // While editing text, let the click blur the text box so it saves and closes.
     if (store.getState().editingId) return;
@@ -173,6 +212,7 @@ export function Canvas({ spaceHeld }: { spaceHeld: boolean }) {
     if (el.type === 'text') {
       store.add(el);
       store.set({ editingId: el.id });
+      if (e.pointerType === 'touch') tappedText.current = el.id;
       interaction.current = null;
       return;
     }
@@ -207,6 +247,15 @@ export function Canvas({ spaceHeld }: { spaceHeld: boolean }) {
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, screenPoint(e));
+    if (pinching.current) {
+      const { ids, from, viewport: start } = pinching.current;
+      const a = touches.current.get(ids[0]);
+      const b = touches.current.get(ids[1]);
+      // With one finger lifted the view stays put until the other is lifted too.
+      if (a && b) store.set({ viewport: pinch(start, from, [a, b]) });
+      return;
+    }
     const it = interaction.current;
     if (!it) return;
     const p = boardPoint(e);
@@ -291,7 +340,13 @@ export function Canvas({ spaceHeld }: { spaceHeld: boolean }) {
     }
   }
 
-  function onPointerUp() {
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    touches.current.delete(e.pointerId);
+    tappedText.current = null;
+    if (pinching.current) {
+      if (touches.current.size === 0) pinching.current = null;
+      return;
+    }
     const it = interaction.current;
     interaction.current = null;
     setMarquee(null);

@@ -1,3 +1,4 @@
+import { distance } from '../model/geometry.ts';
 import type { Box, Point, Viewport } from '../model/types.ts';
 
 export const MIN_ZOOM = 0.1;
@@ -16,6 +17,20 @@ export function zoomAt(v: Viewport, screen: Point, zoom: number): Viewport {
   const z = clampZoom(zoom);
   const board = toBoard(screen, v);
   return { zoom: z, x: screen.x - board.x * z, y: screen.y - board.y * z };
+}
+
+const midpoint = ([a, b]: [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+/**
+ * Two-finger gesture: the board point that was between the fingers when it started stays
+ * between them, so moving both fingers pans and spreading them zooms, at the same time.
+ */
+export function pinch(start: Viewport, from: [Point, Point], to: [Point, Point]): Viewport {
+  const spread = distance(...from);
+  const zoom = clampZoom(spread > 0 ? (start.zoom * distance(...to)) / spread : start.zoom);
+  const board = toBoard(midpoint(from), start);
+  const mid = midpoint(to);
+  return { zoom, x: mid.x - board.x * zoom, y: mid.y - board.y * zoom };
 }
 
 /** A viewport that shows the whole box inside a screen of the given size, with padding. */

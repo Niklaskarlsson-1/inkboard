@@ -12,8 +12,8 @@ Draw shapes and arrows that stay connected, write, pan and zoom an endless board
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-40_tests-6E9F18?logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-6_E2E-2EAD33?logo=playwright&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-47_tests-6E9F18?logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-8_E2E-2EAD33?logo=playwright&logoColor=white)
 
 </div>
 
@@ -31,6 +31,8 @@ Draw shapes and arrows that stay connected, write, pan and zoom an endless board
 - **Arrows that stay attached.** Draw from one shape to another and the arrow sticks to both edges, following them when they move.
 - **Select, move and resize** one element or many (marquee, Shift-click), with Shift for perfect squares, circles and proportions.
 - **Endless board** with smooth zoom around the cursor (Ctrl + scroll or pinch) and panning (scroll, Space + drag or the hand tool).
+- **Touch gestures:** two fingers pan and zoom the board at the same time.
+- **An example on the first visit**, to drag around or clear with one click.
 - **Undo and redo** for everything, where a whole drag counts as one step.
 - **Style panel** for stroke, fill, width, dash style, font size and opacity, plus layer order.
 - **Copy and paste** between tabs, duplicate, nudge with the arrow keys, snap to grid.
@@ -77,8 +79,8 @@ npm run dev        # http://localhost:5180
 ## Tests
 
 ```bash
-npm test           # 40 unit and component tests
-npm run e2e        # 6 end-to-end tests in a real browser (run "npm run e2e:install" once first)
+npm test           # 47 unit and component tests
+npm run e2e        # 8 end-to-end tests in a real browser (run "npm run e2e:install" once first)
 ```
 
-The end-to-end tests draw a diagram with the mouse, undo and redo, reload the page, open a share link in a fresh browser, export a PNG, drive the app from the keyboard and check that it still loads offline.
+The end-to-end tests draw a diagram with the mouse, undo and redo, reload the page, open a share link in a fresh browser, export a PNG, drive the app from the keyboard, move the example on a first visit, pinch to zoom on a phone screen and check that it still loads offline.
